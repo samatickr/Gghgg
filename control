@@ -1,0 +1,9 @@
+Package: com.sam.sampfscounter
+Name: SamFPS
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Minimal on-screen display-link rate overlay for LiveContainer guest apps.
+Maintainer: SamFPS Project
+Author: SamFPS Project
+Section: Tweaks
+Depends: ellekit
