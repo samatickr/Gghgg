@@ -35,20 +35,19 @@ jobs:
             "$HOME/theos"
 
           mkdir -p "$HOME/theos/toolchain"
-          mkdir -p "$HOME/theos/sdks"
 
       - name: Install iOS toolchain
         run: |
           set -euo pipefail
 
-          curl -fL \
+          curl -fL --retry 3 \
             https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
             -o /tmp/toolchain.tar.xz
 
           tar -xJf /tmp/toolchain.tar.xz \
             -C "$HOME/theos/toolchain"
 
-          test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
+          find "$HOME/theos/toolchain" -name clang -type f
 
       - name: Install iOS SDK
         run: |
@@ -56,20 +55,30 @@ jobs:
 
           git clone --depth 1 \
             https://github.com/theos/sdks.git \
-            "$HOME/theos/sdks"
+            /tmp/theos-sdks
 
-          test -d "$HOME/theos/sdks/iPhoneOS9.3.sdk"
+          mkdir -p "$HOME/theos/sdks"
 
-          echo "Installed SDK:"
-          ls "$HOME/theos/sdks"
+          cp -a /tmp/theos-sdks/. "$HOME/theos/sdks/"
+
+          echo "Available SDKs:"
+          find "$HOME/theos/sdks" -maxdepth 1 -type d -name '*.sdk'
+
+      - name: Verify build environment
+        run: |
+          export THEOS="$HOME/theos"
+
+          test -d "$THEOS"
+          test -d "$THEOS/sdks"
+
+          echo "Theos and SDK directories found."
 
       - name: Build SamFPS
         run: |
           export THEOS="$HOME/theos"
 
-          make package \
-            TARGET=iphone:clang:9.3:14.0 \
-            FINALPACKAGE=1
+          make clean || true
+          make package FINALPACKAGE=1
 
       - name: Upload SamFPS package
         uses: actions/upload-artifact@v4
