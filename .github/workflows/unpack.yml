@@ -1,0 +1,38 @@
+name: Unpack SamFPS ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract SamFPS project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f SamFPS-GitHub-Build.zip
+          mkdir -p unpacked
+          unzip -o SamFPS-GitHub-Build.zip -d unpacked
+          test -d unpacked/SamFPS
+          cp -a unpacked/SamFPS/. .
+          rm -rf unpacked
+          rm -f SamFPS-GitHub-Build.zip
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Extract SamFPS project files"
+            git push
+          fi
