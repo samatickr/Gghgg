@@ -12,18 +12,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            fakeroot \
+            rsync \
+            curl \
+            perl \
+            zip \
+            git \
+            libxml2 \
+            libtinfo6 \
+            xz-utils \
+            clang
+
       - name: Install Theos
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          git clone --recursive \
+            https://github.com/theos/theos.git \
+            "$HOME/theos"
+
+          mkdir -p "$HOME/theos/toolchain"
+          mkdir -p "$HOME/theos/sdks"
+
+      - name: Install iOS toolchain
+        run: |
+          set -euo pipefail
+
+          curl -fL \
+            https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz \
+            -o /tmp/toolchain.tar.xz
+
+          tar -xJf /tmp/toolchain.tar.xz \
+            -C "$HOME/theos/toolchain"
+
+          test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
+
+      - name: Install iOS SDK
+        run: |
+          set -euo pipefail
+
+          git clone --depth 1 \
+            https://github.com/theos/sdks.git \
+            "$HOME/theos/sdks"
+
+          test -d "$HOME/theos/sdks/iPhoneOS9.3.sdk"
+
+          echo "Installed SDK:"
+          ls "$HOME/theos/sdks"
 
       - name: Build SamFPS
         run: |
           export THEOS="$HOME/theos"
-          make package FINALPACKAGE=1
 
-      - name: Upload build artifacts
+          make package \
+            TARGET=iphone:clang:9.3:14.0 \
+            FINALPACKAGE=1
+
+      - name: Upload SamFPS package
         uses: actions/upload-artifact@v4
         with:
           name: SamFPS-build
-          path: packages/*
+          path: packages/*.deb
           if-no-files-found: error
