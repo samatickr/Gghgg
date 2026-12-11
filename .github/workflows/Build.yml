@@ -15,19 +15,22 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang make perl git ldid
+          sudo apt-get install -y \
+            bash curl git make perl clang \
+            build-essential fakeroot unzip
 
       - name: Install Theos
         run: |
-          git clone --recursive https://github.com/theos/theos.git $HOME/theos
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
       - name: Build SamFPS
         run: |
-          export THEOS=$HOME/theos
+          export THEOS="$HOME/theos"
           make package FINALPACKAGE=1
 
-      - name: Upload dylib package
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: SamFPS-build
           path: packages/*
+          if-no-files-found: error
